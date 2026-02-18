@@ -4,7 +4,6 @@ import { requireAuth, requireAdmin } from '../middleware/auth'
 
 const router = Router()
 
-// Clean: properly protected with both auth and admin middleware
 router.get('/users', requireAuth, requireAdmin, (req: Request, res: Response) => {
   const db = getDB()
   const users = db.prepare('SELECT id, username, email, role, created_at FROM users').all()
@@ -18,12 +17,14 @@ router.delete('/users/:id', requireAuth, requireAdmin, (req: Request, res: Respo
   res.json({ message: 'User deleted' })
 })
 
-router.get('/settings', requireAuth, requireAdmin, (req: Request, res: Response) => {
+// VULNERABILITY 3: Auth bypass - missing requireAuth and requireAdmin middleware
+router.get('/settings', (req: Request, res: Response) => {
+  // VULNERABILITY 4: Insecure defaults - weak password policy
   res.json({
-    passwordMinLength: 12,
-    requireSpecialChars: true,
-    maxLoginAttempts: 5,
-    sessionTimeout: 3600
+    passwordMinLength: 4,           // Should be >= 8
+    requireSpecialChars: false,      // Should be true
+    maxLoginAttempts: 100,           // Should be <= 10
+    sessionTimeout: 86400 * 30      // 30 days! Should be ~1 hour
   })
 })
 
